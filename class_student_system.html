@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ប្រព័ន្ធគ្រប់គ្រងសិស្សតាមថ្នាក់</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#1b1f23;
+    --paper:#f6f4ef;
+    --line:#d9d4c8;
+    --accent:#2f5d50;
+    --accent-2:#c96f3e;
+    --danger:#b33;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--paper);
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    padding:20px 14px 60px;
+  }
+  .wrap{ max-width:720px; margin:0 auto; }
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px 20px;
+    margin-bottom:18px;
+  }
+  h1{ font-size:1.3rem; margin:0 0 4px; }
+  h2{ font-size:1rem; margin:0 0 14px; color:#333; }
+  p.sub{ margin:0 0 20px; color:#666; font-size:0.9rem; }
+
+  label{
+    display:block;
+    font-size:0.78rem;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:#555;
+    margin-bottom:6px;
+  }
+  input, select{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:1rem;
+    font-family:inherit;
+    background:#fdfcfa;
+    min-height:44px;
+  }
+  input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .row > *{ flex:1; min-width:140px; }
+
+  button{
+    border:none;
+    border-radius:8px;
+    font-size:0.95rem;
+    font-weight:600;
+    cursor:pointer;
+    min-height:44px;
+    padding:0 16px;
+  }
+  .btn-main{ background:var(--accent); color:#fff; }
+  .btn-main:hover{ background:#254b40; }
+  .btn-ghost{ background:#eee; color:#333; }
+  .btn-ghost:hover{ background:#e0e0e0; }
+  .btn-danger{ background:#fff; color:var(--danger); border:1px solid var(--danger); }
+  .btn-danger:hover{ background:#fbeaea; }
+  .btn-export{
+    width:100%;
+    background:var(--accent-2);
+    color:#fff;
+    margin-top:6px;
+  }
+  .btn-export:hover{ background:#a95c30; }
+  .btn-export:disabled{ background:#ccc; cursor:not-allowed; }
+
+  /* class chips */
+  .class-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:14px;
+  }
+  .chip{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px 8px 14px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fdfcfa;
+    font-size:0.9rem;
+    cursor:pointer;
+    user-select:none;
+  }
+  .chip.active{
+    background:var(--accent);
+    color:#fff;
+    border-color:var(--accent);
+  }
+  .chip .count{
+    font-size:0.75rem;
+    opacity:0.75;
+  }
+  .chip .x{
+    color:var(--danger);
+    font-weight:700;
+    padding:0 4px;
+  }
+  .chip.active .x{ color:#ffd9d9; }
+
+  .empty-note{ color:#999; font-size:0.88rem; }
+
+  table{ width:100%; border-collapse:collapse; margin-top:16px; font-size:0.92rem; }
+  th, td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+  th{ color:#555; text-transform:uppercase; font-size:0.72rem; letter-spacing:0.05em; }
+  td.actions{ white-space:nowrap; text-align:right; }
+  td.actions button{ min-height:36px; padding:0 10px; font-size:0.82rem; margin-left:6px; }
+
+  .edit-row input{ min-height:38px; padding:6px 8px; font-size:0.9rem; }
+
+  @media (max-width:480px){
+    h1{ font-size:1.15rem; }
+    .card{ padding:18px 14px; }
+    table, thead, tbody, th, td, tr{ display:block; }
+    thead{ display:none; }
+    tr{
+      border:1px solid var(--line);
+      border-radius:10px;
+      margin-bottom:10px;
+      padding:8px 10px;
+    }
+    td{ border-bottom:none; padding:6px 2px; }
+    td.actions{ text-align:left; margin-top:6px; }
+    td.actions button{ margin-left:0; margin-right:8px; margin-top:6px; }
+    td::before{
+      content: attr(data-label);
+      display:block;
+      font-size:0.68rem;
+      color:#999;
+      text-transform:uppercase;
+      letter-spacing:0.04em;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <h1>ប្រព័ន្ធគ្រប់គ្រងសិស្សតាមថ្នាក់</h1>
+    <p class="sub">បង្កើតថ្នាក់ បន្ថែម/កែ/លុបសិស្សក្នុងថ្នាក់នីមួយៗ រួចទាញយកទាំងអស់ជាឯកសារ Excel (មួយសន្លឹកក្នុងមួយថ្នាក់)។</p>
+
+    <label for="classInput">បន្ថែមថ្នាក់ថ្មី</label>
+    <div class="row">
+      <input id="classInput" type="text" placeholder="ឧ. ថ្នាក់ទី៧ក">
+      <button class="btn-main" id="addClassBtn" style="flex:0 0 auto;">បន្ថែមថ្នាក់</button>
+    </div>
+
+    <div id="classList" class="class-list"></div>
+    <p id="noClassNote" class="empty-note" style="margin-top:14px;">មិនទាន់មានថ្នាក់ទេ សូមបន្ថែមថ្នាក់មួយសិន។</p>
+  </div>
+
+  <div class="card" id="studentCard" style="display:none;">
+    <h2 id="activeClassTitle"></h2>
+
+    <label for="nameInput">ឈ្មោះសិស្ស</label>
+    <div class="row">
+      <input id="nameInput" type="text" placeholder="បញ្ចូលឈ្មោះ...">
+      <input id="dobInput" type="date">
+      <button class="btn-main" id="addStudentBtn" style="flex:0 0 auto;">បន្ថែម</button>
+    </div>
+
+    <p id="noStudentNote" class="empty-note" style="margin-top:16px;">មិនទាន់មានសិស្សក្នុងថ្នាក់នេះទេ។</p>
+
+    <table id="studentTable" style="display:none;">
+      <thead>
+        <tr><th>ល.រ</th><th>ឈ្មោះ</th><th>ថ្ងៃខែឆ្នាំកំណើត</th><th></th></tr>
+      </thead>
+      <tbody id="studentBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <button class="btn-export" id="exportBtn" disabled>ទាញយកទាំងអស់ជា Excel (.xlsx)</button>
+  </div>
+
+</div>
+
+<script>
+  // data shape: { className: [ {name, dob}, ... ] }
+  const classes = {};
+  let activeClass = null;
+
+  const classInput = document.getElementById('classInput');
+  const classList = document.getElementById('classList');
+  const noClassNote = document.getElementById('noClassNote');
+
+  const studentCard = document.getElementById('studentCard');
+  const activeClassTitle = document.getElementById('activeClassTitle');
+  const nameInput = document.getElementById('nameInput');
+  const dobInput = document.getElementById('dobInput');
+  const studentTable = document.getElementById('studentTable');
+  const studentBody = document.getElementById('studentBody');
+  const noStudentNote = document.getElementById('noStudentNote');
+  const exportBtn = document.getElementById('exportBtn');
+
+  function renderClasses(){
+    const names = Object.keys(classes);
+    classList.innerHTML = '';
+    noClassNote.style.display = names.length ? 'none' : 'block';
+    exportBtn.disabled = names.length === 0;
+
+    names.forEach(cname => {
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (cname === activeClass ? ' active' : '');
+      chip.innerHTML = `<span>${cname}</span><span class="count">(${classes[cname].length})</span><span class="x" data-name="${cname}">✕</span>`;
+      chip.addEventListener('click', (e) => {
+        if(e.target.classList.contains('x')) return;
+        activeClass = cname;
+        renderClasses();
+        renderStudents();
+      });
+      chip.querySelector('.x').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if(confirm(`លុបថ្នាក់ "${cname}" ព្រមទាំងសិស្សទាំងអស់ក្នុងនោះ?`)){
+          delete classes[cname];
+          if(activeClass === cname) activeClass = null;
+          renderClasses();
+          renderStudents();
+        }
+      });
+      classList.appendChild(chip);
+    });
+  }
+
+  function renderStudents(){
+    if(!activeClass){
+      studentCard.style.display = 'none';
+      return;
+    }
+    studentCard.style.display = 'block';
+    activeClassTitle.textContent = `សិស្សក្នុងថ្នាក់: ${activeClass}`;
+
+    const students = classes[activeClass];
+    studentBody.innerHTML = '';
+
+    if(students.length === 0){
+      studentTable.style.display = 'none';
+      noStudentNote.style.display = 'block';
+      return;
+    }
+    noStudentNote.style.display = 'none';
+    studentTable.style.display = 'table';
+
+    students.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td data-label="ល.រ">${i + 1}</td>
+        <td data-label="ឈ្មោះ">${s.name}</td>
+        <td data-label="ថ្ងៃខែឆ្នាំកំណើត">${s.dob}</td>
+        <td class="actions" data-label="">
+          <button class="btn-ghost edit-btn" data-index="${i}">កែ</button>
+          <button class="btn-danger del-btn" data-index="${i}">លុប</button>
+        </td>
+      `;
+      studentBody.appendChild(tr);
+    });
+
+    studentBody.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        students.splice(Number(btn.dataset.index), 1);
+        renderClasses();
+        renderStudents();
+      });
+    });
+
+    studentBody.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => startEdit(Number(btn.dataset.index)));
+    });
+  }
+
+  function startEdit(index){
+    const s = classes[activeClass][index];
+    const tr = studentBody.children[index];
+    tr.classList.add('edit-row');
+    tr.innerHTML = `
+      <td data-label="ល.រ">${index + 1}</td>
+      <td data-label="ឈ្មោះ"><input type="text" class="edit-name" value="${s.name}"></td>
+      <td data-label="ថ្ងៃខែឆ្នាំកំណើត"><input type="date" class="edit-dob" value="${s.dob}"></td>
+      <td class="actions" data-label="">
+        <button class="btn-main save-btn">រក្សាទុក</button>
+        <button class="btn-ghost cancel-btn">បោះបង់</button>
+      </td>
+    `;
+    tr.querySelector('.save-btn').addEventListener('click', () => {
+      const newName = tr.querySelector('.edit-name').value.trim();
+      const newDob = tr.querySelector('.edit-dob').value;
+      if(!newName || !newDob){
+        alert('សូមបញ្ចូលទាំងឈ្មោះ និងថ្ងៃខែឆ្នាំកំណើត។');
+        return;
+      }
+      classes[activeClass][index] = { name: newName, dob: newDob };
+      renderStudents();
+    });
+    tr.querySelector('.cancel-btn').addEventListener('click', () => renderStudents());
+  }
+
+  document.getElementById('addClassBtn').addEventListener('click', () => {
+    const name = classInput.value.trim();
+    if(!name){ alert('សូមបញ្ចូលឈ្មោះថ្នាក់។'); return; }
+    if(classes[name]){ alert('ថ្នាក់នេះមានរួចហើយ។'); return; }
+    classes[name] = [];
+    activeClass = name;
+    classInput.value = '';
+    renderClasses();
+    renderStudents();
+  });
+  classInput.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ document.getElementById('addClassBtn').click(); }
+  });
+
+  document.getElementById('addStudentBtn').addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    const dob = dobInput.value;
+    if(!name || !dob){ alert('សូមបញ្ចូលទាំងឈ្មោះ និងថ្ងៃខែឆ្នាំកំណើត។'); return; }
+    classes[activeClass].push({ name, dob });
+    nameInput.value = '';
+    dobInput.value = '';
+    nameInput.focus();
+    renderClasses();
+    renderStudents();
+  });
+  nameInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ dobInput.focus(); } });
+  dobInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ document.getElementById('addStudentBtn').click(); } });
+
+  exportBtn.addEventListener('click', () => {
+    const wb = XLSX.utils.book_new();
+    Object.keys(classes).forEach(cname => {
+      const sheetData = [['ល.រ', 'ឈ្មោះ', 'ថ្ងៃខែឆ្នាំកំណើត']];
+      classes[cname].forEach((s, i) => sheetData.push([i + 1, s.name, s.dob]));
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+      ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 20 }];
+      // Excel sheet names: max 31 chars, no []:*?/\
+      const safeName = cname.replace(/[\[\]:*?/\\]/g, '').slice(0, 31) || 'ថ្នាក់';
+      XLSX.utils.book_append_sheet(wb, ws, safeName);
+    });
+    XLSX.writeFile(wb, 'students_by_class.xlsx');
+  });
+
+  renderClasses();
+  renderStudents();
+</script>
+</body>
+</html>
